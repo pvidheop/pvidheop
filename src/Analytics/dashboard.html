@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pvidheop Analytics Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            animation: slideDown 0.5s ease-out;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header h1 i {
+            color: #667eea;
+            font-size: 32px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+            animation: fadeIn 0.6s ease-out 0.1s both;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+            animation: scaleIn 0.5s ease-out;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-card.blue {
+            border-left-color: #667eea;
+        }
+
+        .stat-card.green {
+            border-left-color: #10b981;
+        }
+
+        .stat-card.orange {
+            border-left-color: #f59e0b;
+        }
+
+        .stat-card.red {
+            border-left-color: #ef4444;
+        }
+
+        .stat-card.purple {
+            border-left-color: #8b5cf6;
+        }
+
+        .stat-icon {
+            font-size: 24px;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        .stat-card.blue .stat-icon {
+            color: #667eea;
+        }
+
+        .stat-card.green .stat-icon {
+            color: #10b981;
+        }
+
+        .stat-card.orange .stat-icon {
+            color: #f59e0b;
+        }
+
+        .stat-card.red .stat-icon {
+            color: #ef4444;
+        }
+
+        .stat-card.purple .stat-icon {
+            color: #8b5cf6;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .stat-change {
+            font-size: 12px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+        }
+
+        .stat-change.positive {
+            color: #10b981;
+        }
+
+        .stat-change.negative {
+            color: #ef4444;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+            animation: fadeIn 0.6s ease-out 0.2s both;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chart-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-title i {
+            color: #667eea;
+        }
+
+        .table-container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            overflow-x: auto;
+            animation: fadeIn 0.6s ease-out 0.3s both;
+        }
+
+        .table-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .table-title i {
+            color: #667eea;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #f8f9fa;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e5e7eb;
+            color: #666;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+            transition: background 0.2s ease;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge.danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge.info {
+            background: #dbeafe;
+            color: #0c2d6b;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+            animation: slideRight 0.6s ease-out;
+        }
+
+        .export-section {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            animation: fadeIn 0.6s ease-out 0.4s both;
+        }
+
+        .export-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .export-btn.primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .export-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+        }
+
+        .export-btn.secondary {
+            background: #f3f4f6;
+            color: #333;
+            border: 1px solid #e5e7eb;
+        }
+
+        .export-btn.secondary:hover {
+            background: #e5e7eb;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes slideRight {
+            from {
+                width: 0;
+            }
+            to {
+                width: 100%;
+            }
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            .stat-card {
+                padding: 20px;
+            }
+
+            .chart-container {
+                padding: 20px;
+            }
+
+            .export-section {
+                flex-direction: column;
+            }
+
+            .export-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                <i class="fas fa-chart-line"></i>
+                Pvidheop Analytics Dashboard
+            </h1>
+            <p>Estadísticas en tiempo real de reproducción y comportamiento de usuarios</p>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card blue">
+                <div class="stat-icon"><i class="fas fa-play"></i></div>
+                <div class="stat-value" id="totalPlays">0</div>
+                <div class="stat-label">Total de Reproducciones</div>
+                <div class="stat-change positive"><i class="fas fa-arrow-up"></i> +12.5%</div>
+            </div>
+
+            <div class="stat-card green">
+                <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-value" id="completions">0</div>
+                <div class="stat-label">Contenido Completado</div>
+                <div class="stat-change positive"><i class="fas fa-arrow-up"></i> +8.2%</div>
+            </div>
+
+            <div class="stat-card orange">
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
+                <div class="stat-value" id="uniqueUsers">0</div>
+                <div class="stat-label">Usuarios Únicos</div>
+                <div class="stat-change positive"><i class="fas fa-arrow-up"></i> +5.3%</div>
+            </div>
+
+            <div class="stat-card purple">
+                <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                <div class="stat-value" id="watchTime">0h</div>
+                <div class="stat-label">Tiempo Total de Visualización</div>
+                <div class="stat-change positive"><i class="fas fa-arrow-up"></i> +15.7%</div>
+            </div>
+
+            <div class="stat-card red">
+                <div class="stat-icon"><i class="fas fa-percentage"></i></div>
+                <div class="stat-value" id="completionRate">0%</div>
+                <div class="stat-label">Tasa de Finalización</div>
+                <div class="stat-change negative"><i class="fas fa-arrow-down"></i> -2.1%</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">
+                    <i class="fas fa-chart-pie"></i>
+                    Distribución de Calidad
+                </div>
+                <canvas id="qualityChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">
+                    <i class="fas fa-chart-bar"></i>
+                    Distribución Horaria
+                </div>
+                <canvas id="hourlyChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Top Media and Users -->
+        <div class="table-container">
+            <div class="table-title">
+                <i class="fas fa-fire"></i>
+                Contenido Más Popular
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID del Contenido</th>
+                        <th>Reproducciones</th>
+                        <th>Finalizaciones</th>
+                        <th>Tasa de Finalización</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="topMediaTable">
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: #999;">Cargando datos...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Export Section -->
+        <div class="export-section">
+            <button class="export-btn primary" onclick="exportJSON()">
+                <i class="fas fa-download"></i>
+                Exportar JSON
+            </button>
+            <button class="export-btn primary" onclick="exportCSV()">
+                <i class="fas fa-download"></i>
+                Exportar CSV
+            </button>
+            <button class="export-btn secondary" onclick="refreshData()">
+                <i class="fas fa-sync-alt"></i>
+                Actualizar
+            </button>
+        </div>
+
+        <div class="footer">
+            <p>Pvidheop Analytics Dashboard v1.0 | © 2024 Pvidheop Team</p>
+        </div>
+    </div>
+
+    <script>
+        let qualityChart, hourlyChart;
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboardData();
+            setInterval(loadDashboardData, 30000); // Refresh every 30 seconds
+        });
+
+        function loadDashboardData() {
+            // Simulated data - replace with actual API call
+            const data = {
+                total_plays: 1250,
+                total_completions: 890,
+                unique_users: 342,
+                total_watch_time: 15600,
+                completion_rate: 71.2,
+                quality_distribution: {
+                    '1080p': 450,
+                    '720p': 520,
+                    '480p': 200,
+                    '360p': 80
+                },
+                hourly_distribution: {
+                    '08:00': 45,
+                    '09:00': 78,
+                    '10:00': 92,
+                    '11:00': 110,
+                    '12:00': 125,
+                    '13:00': 98,
+                    '14:00': 115,
+                    '15:00': 140,
+                    '16:00': 155,
+                    '17:00': 168,
+                    '18:00': 180,
+                    '19:00': 165
+                },
+                top_media: [
+                    { media_id: 'video-001', plays: 450, completions: 320, completion_rate: 71.1 },
+                    { media_id: 'video-002', plays: 380, completions: 280, completion_rate: 73.7 },
+                    { media_id: 'video-003', plays: 320, completions: 215, completion_rate: 67.2 },
+                    { media_id: 'audio-001', plays: 100, completions: 75, completion_rate: 75.0 }
+                ]
+            };
+
+            updateStats(data);
+            updateCharts(data);
+            updateTables(data);
+        }
+
+        function updateStats(data) {
+            document.getElementById('totalPlays').textContent = data.total_plays.toLocaleString();
+            document.getElementById('completions').textContent = data.total_completions.toLocaleString();
+            document.getElementById('uniqueUsers').textContent = data.unique_users.toLocaleString();
+            document.getElementById('watchTime').textContent = (data.total_watch_time / 3600).toFixed(1) + 'h';
+            document.getElementById('completionRate').textContent = data.completion_rate.toFixed(1) + '%';
+        }
+
+        function updateCharts(data) {
+            // Quality Chart
+            const qualityCtx = document.getElementById('qualityChart').getContext('2d');
+            if (qualityChart) qualityChart.destroy();
+            qualityChart = new Chart(qualityCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(data.quality_distribution),
+                    datasets: [{
+                        data: Object.values(data.quality_distribution),
+                        backgroundColor: [
+                            '#667eea',
+                            '#764ba2',
+                            '#f093fb',
+                            '#4facfe'
+                        ],
+                        borderColor: 'white',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // Hourly Chart
+            const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
+            if (hourlyChart) hourlyChart.destroy();
+            hourlyChart = new Chart(hourlyCtx, {
+                type: 'line',
+                data: {
+                    labels: Object.keys(data.hourly_distribution),
+                    datasets: [{
+                        label: 'Reproducciones',
+                        data: Object.values(data.hourly_distribution),
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#667eea',
+                        pointBorderColor: 'white',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateTables(data) {
+            const tbody = document.getElementById('topMediaTable');
+            tbody.innerHTML = '';
+
+            data.top_media.forEach(item => {
+                const completionRate = item.completion_rate;
+                const badge = completionRate > 75 ? 'success' : completionRate > 60 ? 'warning' : 'danger';
+
+                const row = `
+                    <tr>
+                        <td><strong>${item.media_id}</strong></td>
+                        <td>${item.plays}</td>
+                        <td>${item.completions}</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span>${completionRate.toFixed(1)}%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: ${completionRate}%"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="badge ${badge}">${badge === 'success' ? 'Excelente' : badge === 'warning' ? 'Bueno' : 'Necesita mejora'}</span></td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        function exportJSON() {
+            alert('Exportando datos como JSON...');
+            // Implementation would call API endpoint
+        }
+
+        function exportCSV() {
+            alert('Exportando datos como CSV...');
+            // Implementation would call API endpoint
+        }
+
+        function refreshData() {
+            loadDashboardData();
+            alert('Datos actualizados');
+        }
+    </script>
+</body>
+</html>
